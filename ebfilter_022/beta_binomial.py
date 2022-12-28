@@ -1,8 +1,6 @@
 #! /usr/bin/env python
 
-from functools import reduce
 import math
-import numpy
 import scipy.optimize
 
 def beta_binomial_density(params, n, k):
@@ -35,9 +33,9 @@ def beta_binomial_loglikelihood(params, Ns, Ks):
     Args:
         params (List[float]): the parameter of beta distribution ([alpha, beta])
     
-        As (numpy.array([int])): the counts for success
+        Ks (list([int])): the counts for success
         
-        Bs (numpy.array([int])): the counts of trials
+        Ns (list([int])): the counts of trials
 
     """
 
@@ -45,14 +43,15 @@ def beta_binomial_loglikelihood(params, Ns, Ks):
     beta = params[1]
 
     ML = 0
-    ML = ML + reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ns + 1])
-    ML = ML - reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ks + 1])
-    ML = ML - reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ns - Ks + 1])
     
-    ML = ML - reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ns + alpha + beta])
-    ML = ML + reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ks + alpha])
-    ML = ML + reduce(lambda a, b: a + math.lgamma(b), numpy.r_[0, Ns - Ks + beta])
-
+    ML = ML + sum([math.lgamma(n + 1)       for n   in Ns           ])
+    ML = ML - sum([math.lgamma(k + 1)       for k   in Ks           ])
+    ML = ML - sum([math.lgamma(n - k + 1)   for n,k in zip(Ns,Ks)   ])
+    
+    ML = ML - sum([math.lgamma(n + alpha + beta)    for n   in Ns           ])
+    ML = ML + sum([math.lgamma(k + alpha)           for k   in Ks           ])
+    ML = ML + sum([math.lgamma(n - k + beta)        for n,k in zip(Ns,Ks)   ])
+    
     ML = ML + len(Ns) * (math.lgamma(alpha + beta) - math.lgamma(alpha) - math.lgamma(beta))
 
 

@@ -61,7 +61,7 @@ def beta_binomial_loglikelihood(params, Ns, Ks):
 
  
 
-def fit_beta_binomial(As, Bs):
+def fit_beta_binomial(As, Bs, epsilon):
 
     """Obtaining maximum likelihood estimator of beta-binomial distribution
 
@@ -76,6 +76,7 @@ def fit_beta_binomial(As, Bs):
                                           [20, 20],
                                           args = (As, Bs),
                                           approx_grad = True,
+                                          epsilon = epsilon, #v0.2.3
                                           bounds = [(0.1, 10000000), (1, 10000000)])
 
     return result[0]

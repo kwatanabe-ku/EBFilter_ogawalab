@@ -1,5 +1,11 @@
 ebfilter
 
+ v0.2.4 2023/01/17
+
+*pysam, samtools両方の方法でできるように修正
+ --methodでpysam, samtoolsを指定できる
+ 指定しない場合、変異リストをもとにsingleかpair解析かを判定し、pair解析の場合はpysam, singleの場合はsamtoolsを使用する（変異数が少ない場合はpysam, 多い場合はsamtoolsのほうが速いため）
+
  v0.2.3 2023/01/14
 
 *--epsilonオプションの追加とhigh depthな解析への対応

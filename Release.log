@@ -1,5 +1,7 @@
 ebfilter
 
+ v0.2.6 debugmodeの場合の出力行を修正
+
  v0.2.5 2023/05/18
 *P-value(EBCall)_all / MaxVariantReadInRefs_all / MaxVariantRateInRefs_all列を出力
 　mapping quality, base qualityを無視して全てのリードをカウントして計算した結果を出力する

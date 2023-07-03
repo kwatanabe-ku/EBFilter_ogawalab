@@ -63,14 +63,14 @@ Python (>= 2.7), `pysam`, `scipy`, `numpy` packages
 - **target tumor sample**: the indexed bam file of the target tumor sample.
 - **list of normal reference samples**: the list of paths to the indexed bam files for non-paired normal reference samples. Please name the text file as you like (e.g., myNormalRef.txt), and list the paths of .bam files as follows:  
 
-		/home/yshira/ngs/data/sequence/normalreference1.bam
-		/home/yshira/ngs/data/sequence/normalreference2.bam
+		/path/to/normalreference1.bam
+		/path/to/normalreference2.bam
 		...
-		/home/yshira/ngs/data/sequence/normalreference10.bam
+		/path/to/normalreference10.bam
 
 ## Commands
-    EBFilter_0.2.5 [-h] [--version] [-t thread_num]
-                [-q mapping_qual_thres] [-Q base_qual_thres] [-ff filter_flags]
+    EBFilter_0.2.6 [-h] [--version] -f anno [-t thread_num]
+                [-q mapping_qual_thres] [-Q base_qual_thres] [--ff filter_flags]
                 [--loption] [--region REGION] [--epsilon EPSILON] [--method METHOD] [--debug]
                 target.tsv target.bam controlBam_list.txt output.tsv
 

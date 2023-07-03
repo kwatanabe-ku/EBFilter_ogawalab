@@ -47,5 +47,6 @@ def get_eb_score(vardepth_target, vardepth_controls, epsilon, whole=False):
     else:
         EB_score = - round(math.log10(EB_pvalue), 3)
 
-    return EB_score
+    ### Fix v0.2.6
+    return EB_score, (alpha_p, beta_p, alpha_n, beta_n)
 

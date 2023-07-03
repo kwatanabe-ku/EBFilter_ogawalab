@@ -11,7 +11,11 @@ def getvarcount_pysam(path_bam, targetMutationFile, n_mutation, mapping_qual_thr
 
     hIN = open(targetMutationFile, 'r')
     
+    pysam.set_verbosity(2) # suppress warnings
+    
     h_bamfile = pysam.Samfile(path_bam, "rb")
+
+    print('Start count variant reads in ' + path_bam)
         
     list_vardepth = [None] * n_mutation
 
@@ -94,7 +98,6 @@ def EBFilter_worker(    targetMutationFile,
         
         list_vardepth_target = getvarcount_pysam(targetBamPath, targetMutationFile, n_mutation,
                                            mapping_qual_thres, base_qual_thres, filter_flags, False)
-        
         list_list_vardepth_controls = [None] * n_reference
         
         if thread_num == 1:
@@ -165,8 +168,11 @@ def EBFilter_worker(    targetMutationFile,
         vardepth_controls = [list_vardepth_control[k] for list_vardepth_control in list_list_vardepth_controls]
         
         if any([sum(x)>0 for x in vardepth_controls]):
-            EB_score       = get_eb_score.get_eb_score(vardepth_target, vardepth_controls, epsilon)
-            EB_score_whole = get_eb_score.get_eb_score(vardepth_target, vardepth_controls, epsilon, whole=True)
+            ### Fix v0.2.6
+            EB_score,       (alpha_p, beta_p, alpha_n, beta_n) = \
+                        get_eb_score.get_eb_score(vardepth_target, vardepth_controls, epsilon)
+            EB_score_whole, (alpha_p_w, beta_p_w, alpha_n_w, beta_n_w) = \
+                        get_eb_score.get_eb_score(vardepth_target, vardepth_controls, epsilon, whole=True)
         
             varNum_ctrl   = [x[4] for x in vardepth_controls]
             depthNum_ctrl = [x[5] for x in vardepth_controls]
@@ -189,16 +195,21 @@ def EBFilter_worker(    targetMutationFile,
                                           str(maxvarNum_ctrl_strict), str(maxvarRate_ctrl_strict)
                                           ])
         else:
+            ### Fix v0.2.6
             print >> hOUT, '\t'.join(F + [str(EB_score), str(maxvarNum_ctrl), str(maxvarRate_ctrl),
                                           str(EB_score_whole), str(maxvarNum_ctrl_whole), str(maxvarRate_ctrl_whole),
                                           str(maxvarNum_ctrl_strict), str(maxvarRate_ctrl_strict),
                                           '{}/{}'.format(vardepth_target[4],vardepth_target[5]),
-                                          ','.join(['{}/{}'.format(x,y) for x, y in zip(varNum_ctrl, depthNum_ctrl)])
+                                          '{}/{};{}/{}'.format(vardepth_target[0],vardepth_target[1],vardepth_target[2],vardepth_target[3]),
+                                          '{}/{}'.format(vardepth_target[10],vardepth_target[11]),
+                                          '{}/{};{}/{}'.format(vardepth_target[6],vardepth_target[7],vardepth_target[8],vardepth_target[9]),
+                                          ','.join(['{}/{}'.format(x[4],x[5]) for x in vardepth_controls]),
+                                          '{},{},{},{}'.format(alpha_p, beta_p, alpha_n, beta_n),
+                                          '{},{},{},{}'.format(alpha_p_w, beta_p_w, alpha_n_w, beta_n_w)
                                      ])
 
     hIN.close()
     hOUT.close()
-    
 
     # delete intermediate files
     if debug_mode == False and method == 'samtools':    
@@ -236,10 +247,10 @@ def main(args):
         print >> sys.stderr, "No target bam file: " + targetBamPath
         sys.exit(1)
 
-    if not os.path.exists(targetBamPath + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", targetBamPath)):
+    if not os.path.exists(targetBamPath + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", targetBamPath)) and \
+       not os.path.exists(targetBamPath + ".crai") and not os.path.exists(re.sub(r'bam$', "crai", targetBamPath)):
         print >> sys.stderr, "No index for target bam file: " + targetBamPath
         sys.exit(1)
-
 
     if not os.path.exists(controlBamPathList):
         print >> sys.stderr, "No control list file: " + controlBamPathList 
@@ -252,7 +263,8 @@ def main(args):
                 print >> sys.stderr, "No control bam file: " + file 
                 sys.exit(1)
 
-            if not os.path.exists(file + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", file)):
+            if not os.path.exists(file + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", file)) and \
+               not os.path.exists(file + ".crai") and not os.path.exists(re.sub(r'bam$', "crai", file)):
                 print >> sys.stderr, "No index control bam file: " + file 
                 sys.exit(1)
 

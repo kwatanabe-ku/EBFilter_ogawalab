@@ -69,8 +69,8 @@ Python (>= 2.7), `pysam`, `scipy`, `numpy` packages
 		/path/to/normalreference10.bam
 
 ## Commands
-    EBFilter_0.2.6 [-h] [--version] -f anno [-t thread_num]
-                [-q mapping_qual_thres] [-Q base_qual_thres] [--ff filter_flags]
+    EBFilter_py3_0.2.7 [-h] [--version] -f anno [-t thread_num]
+                [-q mapping_qual_thres] [-Q base_qual_thres] [---ff filter_flags]
                 [--loption] [--region REGION] [--epsilon EPSILON] [--method METHOD] [--debug]
                 target.tsv target.bam controlBam_list.txt output.tsv
 

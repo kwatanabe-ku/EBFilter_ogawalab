@@ -19,9 +19,9 @@ def anno2pileup(inputFilePath, outputFilePath, targetBamPath, bamPath, filter_fl
     
         F = line.rstrip('\n').split('\t')
         if F[4] == "-": # for deletion in anno format
-            print >> hOUT2, F[0] + '\t' + str(int(F[1]) - 2) + '\t' + str(int(F[1]) - 1) 
+            print(F[0] + '\t' + str(int(F[1]) - 2) + '\t' + str(int(F[1]) - 1), file=hOUT2)
         else:
-            print >> hOUT2, F[0] + '\t' + str(int(F[1]) - 1) + '\t' + F[1]
+            print(F[0] + '\t' + str(int(F[1]) - 1) + '\t' + F[1], file=hOUT2)
 
     hOUT2.close()
 

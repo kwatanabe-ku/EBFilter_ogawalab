@@ -1,0 +1,8 @@
+#!/bin/sh
+
+export PYTHONHOME=""
+export PYTHONPATH=""
+export PYTHONNOUSERSITE=1
+export PATH=/usr/local/bin:${PATH}
+
+exec "$(dirname "$0")/ebfilter_027/run" "$@"

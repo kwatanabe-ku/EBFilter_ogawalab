@@ -1,13 +1,13 @@
-#!/usr/bin/env python2
+#!/usr/bin/env python3
 import datetime
-print 'start ebfilter:', datetime.datetime.now()
+print( 'start ebfilter:', datetime.datetime.now() )
 
 import os, sys
 import argparse
 
 parser = argparse.ArgumentParser(prog = "EBFilter")
 
-parser.add_argument("--version", action = "version", version = "EBFilter-0.2.6")
+parser.add_argument("--version", action = "version", version = "EBFilter-0.2.7")
 
 parser.add_argument("targetMutationFile", metavar = "target.vcf", type = str,
                           help = "the path to the mutation file")
@@ -51,9 +51,10 @@ parser.add_argument("--debug", default = False, action = 'store_true', help = "k
 args = parser.parse_args()
 
 # if "--version" is specified, this script exit by parse_args()
-sys.path = [os.path.dirname(__file__)+'/ebfilter_026'] + sys.path
-from ebfilter_026.run import main
+sys.path = [os.path.dirname(__file__)+'/ebfilter_027'] + sys.path
+from run import main
 
 main(args)
 
-print 'end ebfilter:', datetime.datetime.now()
+print( 'end ebfilter:', datetime.datetime.now() )
+

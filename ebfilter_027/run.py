@@ -4,7 +4,7 @@ import get_eb_score, control_count
 import sys, os, re,  random
 import pysam
 from multiprocessing import Pool
-from contextlib import closing
+# from contextlib import closing
 import process_samtools
 
 def getvarcount_pysam(path_bam, targetMutationFile, n_mutation, mapping_qual_thres, base_qual_thres, filter_flags, verbose):
@@ -14,8 +14,6 @@ def getvarcount_pysam(path_bam, targetMutationFile, n_mutation, mapping_qual_thr
     pysam.set_verbosity(2) # suppress warnings
     
     h_bamfile = pysam.Samfile(path_bam, "rb")
-
-    print('Start count variant reads in ' + path_bam)
         
     list_vardepth = [None] * n_mutation
 
@@ -111,9 +109,8 @@ def EBFilter_worker(    targetMutationFile,
                     mapping_qual_thres, base_qual_thres, filter_flags, True)
                     for k in order_shuffleref]
                     
-            with closing(Pool( processes = thread_num-1 )) as p:
+            with Pool( processes = thread_num-1 ) as p:
                     ress = p.map(poolfun, args)
-                    p.terminate()
                     
             for res, k in zip(ress, order_shuffleref):
                 list_list_vardepth_controls[k] = res
@@ -140,9 +137,8 @@ def EBFilter_worker(    targetMutationFile,
                     outputPath + '.pileup_' + str(k), targetMutationFile, n_mutation, mapping_qual_thres, base_qual_thres, True)
                     for k in order_shuffleref]
                     
-            with closing(Pool( processes = thread_num-1 )) as p:
+            with Pool( processes = thread_num-1 ) as p:
                     ress = p.map(poolfun, args)
-                    p.terminate()
                     
             for res, k in zip(ress, order_shuffleref):
                 list_list_vardepth_controls[k] = res
@@ -190,13 +186,13 @@ def EBFilter_worker(    targetMutationFile,
             
         # add the score and write the vcf record
         if debug_mode == False:    
-            print >> hOUT, '\t'.join(F + [str(EB_score),       str(maxvarNum_ctrl),       str(maxvarRate_ctrl),
+            print( '\t'.join(F + [str(EB_score),       str(maxvarNum_ctrl),       str(maxvarRate_ctrl),
                                           str(EB_score_whole), str(maxvarNum_ctrl_whole), str(maxvarRate_ctrl_whole),
                                           str(maxvarNum_ctrl_strict), str(maxvarRate_ctrl_strict)
-                                          ])
+                                          ]), file=hOUT)
         else:
             ### Fix v0.2.6
-            print >> hOUT, '\t'.join(F + [str(EB_score), str(maxvarNum_ctrl), str(maxvarRate_ctrl),
+            print('\t'.join(F + [str(EB_score), str(maxvarNum_ctrl), str(maxvarRate_ctrl),
                                           str(EB_score_whole), str(maxvarNum_ctrl_whole), str(maxvarRate_ctrl_whole),
                                           str(maxvarNum_ctrl_strict), str(maxvarRate_ctrl_strict),
                                           '{}/{}'.format(vardepth_target[4],vardepth_target[5]),
@@ -206,7 +202,7 @@ def EBFilter_worker(    targetMutationFile,
                                           ','.join(['{}/{}'.format(x[4],x[5]) for x in vardepth_controls]),
                                           '{},{},{},{}'.format(alpha_p, beta_p, alpha_n, beta_n),
                                           '{},{},{},{}'.format(alpha_p_w, beta_p_w, alpha_n_w, beta_n_w)
-                                     ])
+                                     ]), file=hOUT)
 
     hIN.close()
     hOUT.close()
@@ -240,32 +236,33 @@ def main(args):
     
     # file existence check
     if not os.path.exists(targetMutationFile):
-        print >> sys.stderr, "No target mutation file: " + targetMutationFile
+        print("No target mutation file: " + targetMutationFile, file=sys.stderr)
         sys.exit(1)
 
     if not os.path.exists(targetBamPath):
-        print >> sys.stderr, "No target bam file: " + targetBamPath
+        print("No target bam file: " + targetBamPath, file=sys.stderr)
         sys.exit(1)
 
     if not os.path.exists(targetBamPath + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", targetBamPath)) and \
        not os.path.exists(targetBamPath + ".crai") and not os.path.exists(re.sub(r'bam$', "crai", targetBamPath)):
-        print >> sys.stderr, "No index for target bam file: " + targetBamPath
+        print("No index for target bam file: " + targetBamPath, file=sys.stderr)
         sys.exit(1)
 
+
     if not os.path.exists(controlBamPathList):
-        print >> sys.stderr, "No control list file: " + controlBamPathList 
+        print("No control list file: " + controlBamPathList , file=sys.stderr)
         sys.exit(1)
 
     with open(controlBamPathList) as hIN:
         for file in hIN:
             file = file.rstrip()
             if not os.path.exists(file):
-                print >> sys.stderr, "No control bam file: " + file 
+                print("No control bam file: " + file , file=sys.stderr)
                 sys.exit(1)
 
             if not os.path.exists(file + ".bai") and not os.path.exists(re.sub(r'bam$', "bai", file)) and \
                not os.path.exists(file + ".crai") and not os.path.exists(re.sub(r'bam$', "crai", file)):
-                print >> sys.stderr, "No index control bam file: " + file 
+                print("No index control bam file: " + file  , file=sys.stderr)
                 sys.exit(1)
 
     # single: samtools
@@ -304,5 +301,5 @@ def main(args):
                             debug_mode)
         
     else: 
-        print >> sys.stderr, "This version of EBfilter does not support vcf file."
+        print("This version of EBfilter does not support vcf file.", file=sys.stderr)
         sys.exit(1)

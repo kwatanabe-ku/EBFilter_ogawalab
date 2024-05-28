@@ -99,16 +99,11 @@ def varcount(chr, pos, ref, alt, h_bamfile, mapping_qual_thres, base_qual_thres,
         
     #pileup is slow...
         
-    try:
-        reads = [read for read in list(h_bamfile.fetch(chr, pos_0ind, pos_0ind+1))
-                                                   if read.flag & exclude_flags == 0 and 
-                                                      read.is_proper_pair ]
-    except IOError as e:
-        print >> sys.stderr, "Error fetching reads from BAM file."
-        print >> sys.stderr, chr + ':' + str(pos) + ', ' + ref + ' -> ' + alt
-        print >> sys.stderr, "considering 0 reads at this position."
-        return [0] * 14
-
+    # Ebfilter0.2.6(pysam0.13) may cause IOError here, but pysam0.23 + python3 does not.
+    reads = [read for read in list(h_bamfile.fetch(chr, pos_0ind, pos_0ind+1))
+                                               if read.flag & exclude_flags == 0 and 
+                                                  read.is_proper_pair ]
+    
     # With this code, the result becomes compatible with old version.
     # reads = [read for read in reads if 
     #                 pos_0ind not in [x[1] for x in read.get_aligned_pairs(matches_only=True)]]
@@ -339,8 +334,8 @@ def varCount_samtools(ref, alt,
     if any([ len(baseBar) != len(qual_list),
              len( baseBar ) != len(mapqs),
              len( baseBar ) != len(qname_list) ]):
-        print >> sys.stderr, baseBar + '\n' + qual_list + mapqs
-        print >> sys.stderr, "lengths of bases and qualities are different!"
+        print(baseBar + '\n' + qual_list + mapqs, file=sys.stderr)
+        print("lengths of bases and qualities are different!", file=sys.stderr)
         sys.exit(1)
         
     #

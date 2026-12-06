@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 import datetime
-print( 'start ebfilter:', datetime.datetime.now() )
+print('start ebfilter:', datetime.datetime.now())
 
 import os, sys
 import argparse
 
 parser = argparse.ArgumentParser(prog = "EBFilter")
 
-parser.add_argument("--version", action = "version", version = "EBFilter-0.2.7")
+parser.add_argument("--version", action = "version", version = "EBFilter-0.2.8")
 
 parser.add_argument("targetMutationFile", metavar = "target.vcf", type = str,
                           help = "the path to the mutation file")
@@ -42,19 +42,28 @@ parser.add_argument("--region", default = '', type = str,
                     help = "restrict the chromosomal region for mutation. active only if loption is on")
 
 parser.add_argument('--epsilon', default=1e-8, type=float,
-                    help = "epsilon used for scipy.optimize.fmin_l_bfgs_b")
+                    help = "not used (accepted for compatibility): since 0.2.8 (2026/11/26) the fit uses the analytic "
+                           "gradient instead of finite differences of step epsilon")
+
+parser.add_argument('--group_gap', metavar="bp", default=5000, type=int,
+                    help="pysam: group consecutive candidates within this span, up to 25000 bp and 32 candidates "
+                         "(default: %(default)s bp; 0: fetch one candidate at a time)")
 
 parser.add_argument("--method", default = '', type = str, help = "'samtools' or 'pysam'")
 
 parser.add_argument("--debug", default = False, action = 'store_true', help = "keep intermediate files")
 
+# "--version" and "--help" exit here, before pysam, numpy and scipy are imported.
 args = parser.parse_args()
 
-# if "--version" is specified, this script exit by parse_args()
-sys.path = [os.path.dirname(__file__)+'/ebfilter_027'] + sys.path
+# 0.2.8: one OpenBLAS thread. At import, numpy starts one OpenBLAS thread per visible CPU, which spin for seconds
+# although EBFilter does no BLAS computation; the wrapper sets it too, and it must be set before the import below.
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
+
+# The modules of this directory (run.py, control_count.py, ...) come first.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from run import main
 
 main(args)
 
-print( 'end ebfilter:', datetime.datetime.now() )
-
+print('end ebfilter:', datetime.datetime.now())

@@ -1,20 +1,64 @@
+EBFilter v0.2.8 2026/12/06
+v0.2.6 を基に Python 3.11 化・統計推定刷新・リード選択統一・高速化・堅牢化を行った版。
+
+リード選択・統計推定（出力の値が変わる）
+*pysam経路（ペア解析）およびsamtools経路（single解析、mpileupに -A を追加）の双方で、proper pair以外のリード（non-proper pair、mateが未マップ、ペアでないリード）も数えるようにし、両経路とも --ff に当たるリードと未マップのリードだけを除く扱いに揃えた。EBスコアとMaxVariant系の値が変わる。--ff に SUPPLEMENTARY がない場合（Genomonの既定）は supplementary アライメントも数える（MaxVariant* のリード名集計では重複して数えないが、EBスコアに渡す鎖別の深度・ALT数では重複する primary/supplementary アライメントをそれぞれ1レコードとして数える）。
+*通常品質・全品質とも、鎖別のベータ二項分布の推定を解析的勾配と2初期値（罰則付き負の対数尤度の小さい解を採る）に改めた。被覆があり全対照のALTが0の鎖は α=0.1 で β のみ推定し、全対照が被覆しない鎖は下限の (0.1, 1.0)、腫瘍ALTが0本の鎖のp値は1とする。--epsilon は受け付けるが使わない（helpに記載）。
+*両鎖の統合にカイ二乗分布の上側確率（chi2.sf）を直接使う。従来 1 − 下側確率の数値誤差で p が約1e-16未満で上限の60になっていた行も実数のスコアになる。
+*pysam経路で SNV リードの QUAL が *（query_qualities が None）のときは塩基品質0として扱い、TypeError で停止しないようにした。CIGAR に P（padding）を含むリードは pysam 0.23 の規則（queryだけを進める）で数える。
+
+実行環境・CLI・丸め
+*Genomon の Python 3.11 環境（pysam 0.23.0, SciPy 1.15.2, NumPy 2.2.4）で動くようにした。引数の定義は run に移し、wrapper（EBFilter_0.2.8）は環境変数（PATH, PYTHONHOME, PYTHONPATH, PYTHONNOUSERSITE, OPENBLAS_NUM_THREADS=1）の設定のみを行う。--version と --help は pysam・NumPy・SciPy を読み込まずに応答する（標準出力）。
+*EBスコアと MaxVariantRate 系の丸めは、Python 2 の round（2進値を0から遠い側へ丸め、常に小数を返す）に合わせた。
+*--debug の α・β は全桁で出力し、推定値は候補ごとに初期化する。使っていない control_count_backup.py を削除した。
+
+高速化・堅牢化
+*pysam 経路で近い候補をまとめて読み出す --group_gap（既定 5000 bp、先頭候補からの幅；最大 25,000 bp・32 候補に制限；0 で候補ごとに取得）を追加した。
+*CRAM は EBFilter が使う欄（QNAME, FLAG, RNAME, POS, MAPQ, CIGAR, SEQ, QUAL）だけを展開し、MD/NM を生成しない。変異リードの判定は CIGAR の整列区間で行い、閾値はリードごとに直接判定する。
+*samtools 経路では染色体とアンカー座標の辞書から候補行を引き、深さ0の行を数値で判定する。
+*BAM/CRAM の読み出しエラーや samtools の異常終了で停止する（v0.2.6 のようにリード0本として続行しない）。出力は同じディレクトリの一時ファイルに書き、書き終えてから置き換える。htslib の警告は表示しない（pysam.set_verbosity(2)、エラーは表示）。
+
 ebfilter
 
  v0.2.7 python3対応用
+*python3.11環境（pysam 0.23.0, scipy 1.15.2, numpy 2.2.4）で動くようにした
+ 引数の定義はrunに移し、wrapper(EBFilter_py3_0.2.7)は環境変数(PATH, PYTHONHOME, PYTHONPATH, PYTHONNOUSERSITE)の設定のみを行う。オプションと既定値はv0.2.6と同じ
+*scipyのversionの違いにより、beta-binomial分布へのフィッティング結果が変わる
+ depthが高い場合に差が出る。試算ではリファレンス8本(depth 1000, variant read 0)で、--epsilon 1e-8の場合はEBが4.749→3.114、1e-5の場合は4.998→5.047。depth:30程度では差は0.01未満
+*round()が偶数丸めになったため、MaxVariantRate系の値がちょうど境界の場合に0.001小さくなることがある（例：0.0625→0.062）
+*fetch時のIOErrorを捕捉しないようにした（v0.2.6のtry/exceptを削除）。エラーが起きた場合は異常終了する
 
  v0.2.6 debugmodeの場合の出力行を修正
+*pysamを使う場合のカウントを、pileupからfetch + get_aligned_pairsに変更した
+ --ffとproper pairでリードを絞り、SNV/ins/delの判定はismutated()で行う。max_depth=100000の上限はなくなった
+*indelのdepthの定義を変更した
+ アンカーの塩基を欠失やNでまたいでいるリードもdepthに含める（v0.2.5まではその塩基を持つリードのみ）。SNVは変更なし
+*fetch時にIOErrorが起きた場合、そのbam・位置をリード0本として処理を続けるようにした（targetも同様）（v0.2.7で捕捉しないように変更）
+*debugmodeの列を追加した（targetの鎖ごとのvariant read/depth、閾値なしの値、beta-binomialのalpha, beta）
+ リファレンスの列が前の行の値になる不具合も修正した
+※control_count_backup.pyはv0.2.5のcontrol_count.pyと同じ内容で、使用していない
 
  v0.2.5 2023/05/18
 *P-value(EBCall)_all / MaxVariantReadInRefs_all / MaxVariantRateInRefs_all列を出力
 　mapping quality, base qualityを無視して全てのリードをカウントして計算した結果を出力する
 *MaxVariantReadInRefs_strict / MaxVariantRateInRefs_strict列を出力
 　indelが完全マッチしたリードをカウントして出力する
+*mapping qualityの判定をpysamの外（python側）で行うようにした
+ これにより、python2.7環境(pysam 0.13)でも-qが有効になった（v0.2.3, v0.2.4でpysamを使う場合は-qが効いていなかった）
+*indelのカウントではbase qualityの閾値を使わないようにした（mapping qualityのみで判定）
+*--debugを指定した場合、targetのvariant read/depthも出力する（v0.2.6でdebugの列をさらに追加）
+*bamのindexとして.craiも受け付けるようにした
+*wrapperのshebangを#!/usr/bin/env python2に変更した（v0.2.7でpython3.11を使うshスクリプトに変更）
 
  v0.2.4 2023/01/17
 
 *pysam, samtools両方の方法でできるように修正
  --methodでpysam, samtoolsを指定できる
  指定しない場合、変異リストをもとにsingleかpair解析かを判定し、pair解析の場合はpysam, singleの場合はsamtoolsを使用する（変異数が少ない場合はpysam, 多い場合はsamtoolsのほうが速いため）
+*--methodを指定しない場合の自動判定は、--loptionと--regionが両方指定されている場合のみ行う。それ以外は常にpysamを使用する
+*samtoolsを使用する場合、-tを指定するとbamごとのmpileupを最大(thread数-1)本まで並列に実行する
+*リファレンスのdepthがすべて0の場合、EBの値を"."ではなく0として出力するようにした
+*--regionは自動判定とsamtoolsの-rにのみ使用する。範囲外の変異もEB=0として出力される
 
  v0.2.3 2023/01/14
 
@@ -27,6 +71,14 @@ WESやWGSなどdepth:100程度までであれば、epsilonがデフォルトの1
  また、変異候補数が多い場合にメモリ使用量が増えてしまっていた問題を修正
 *-t (thread)が有効になるように修正　MAXでreferenceの数+1まで有効
 *--debug を指定すると、最後の列にリファレンスにおけるvariant read/depthをカンマ連結で全て出力する。列のheaderは出力されないため、以降の列がずれることに注意（HGVDを出力する場合など）。
+*--loption, --regionは引数として受け付けるが使用しない。--regionの範囲外の変異も出力される（v0.2.4で--methodの自動判定とsamtoolsの-rに使用するように変更）
+*リードの絞り込みを変更した
+ --ffはフラグ名(UNMAP, SECONDARY, QCFAIL, DUPなど)での指定のみ有効で、数値での指定は無視される。proper pairのリードのみを使用するため、single-endのリードはすべて除外される
+*最大depthを10000000から100000に変更した（v0.2.4で復活したsamtools経路では10000000、v0.2.6でpysam経路の上限をなくした）
+*MaxVariantRateInRefsの分母から、その位置が欠失になっているリードを除外した
+※上記「--debug を指定すると、最後の列に…」は、v0.2.5でtargetの値を追加、v0.2.6でさらに列を追加
+注意：python2.7環境のpysam 0.13ではpileupのmin_mapping_quality等の引数が無視されるため、-qが効いていない（v0.2.5で修正）
+注意：--debugの列で、リファレンスにdepthがない行では前の行の値が出力される（それより前に該当する行がない場合はエラーで止まる）。v0.2.6で修正
 
 v0.2.2 2022/11/28
 
@@ -39,4 +91,10 @@ v0.2.2 2022/11/28
  （Disk I/Oが一番のボトルネックになっているため、1コアでも別スレッドで行うだけで高速化につながる）
  （なお、-tで多スレッドにするとそれぞれのスレッドがすべてのreferenceファイルにアクセスしようとするので非効率）
 *その他内部処理を整理した
+*リファレンスのdepthがすべて0の場合、EBの値は"."を出力する（以前のversionは数値を出力していた）（v0.2.4で0を出力するように変更）
+*MaxVariantReadInRefs / MaxVariantRateInRefs列を出力（リファレンスにおけるvariant readの最大値と最大VAF。両者は同じサンプルとは限らない）（v0.2.3でVAFの分母から欠失のリードを除外）
+*samtools v1.10以上が必要（--output-QNAMEを使用するため）（v0.2.3でsamtools不要に、v0.2.4でsamtoolsを使う経路を復活）
+*wrapperのpythonとimport先を固定パス(旧環境固有の固定パス)で指定している（v0.2.3でwrapperと同じ場所を参照するように変更、v0.2.5でshebangを#!/usr/bin/env python2に変更）
+注意：--loptionを指定しない場合、変異ごとにpileupファイルを上書きしてしまい、最後の変異以外の結果が失われる不具合がある（v0.2.3でsamtoolsを使わなくなったため解消）
+訂正：上記の「samtoolsをreferenceファイルごとに別スレッドで行っている」について、このversionのコードではreferenceファイルごとに順番に実行している（並列での実行はv0.2.4から）
   

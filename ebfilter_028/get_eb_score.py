@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#! /usr/bin/env python3
 
 import beta_binomial
 import utils
@@ -45,7 +45,8 @@ def get_eb_score(vardepth_target, vardepth_controls, epsilon, whole=False):
     elif EB_pvalue > 1.0 - 1e-10:
         EB_score = 0
     else:
-        EB_score = - round(math.log10(EB_pvalue), 3)
+        # Python 2 rounding (0.2.8.4)
+        EB_score = - utils.py2_round(math.log10(EB_pvalue), 3)
 
     ### Fix v0.2.6
     return EB_score, (alpha_p, beta_p, alpha_n, beta_n)

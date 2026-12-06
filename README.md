@@ -2,79 +2,43 @@
 
 ## Introduction
 
-EBFilter is a software for filtering false positives somatic mutations in cancer genome sequencing data analysis.
-EBFilter accepts a list of candidates somatic mutation already narrowed down to some extents, and performs the main step of [EBCall](https://github.com/friend1ws/EBCall), 
+EBFilter is a software for filtering false positive somatic mutations in cancer genome sequencing data analysis.
+EBFilter accepts a list of candidate somatic mutations already narrowed down to some extent, and performs the main step of [EBCall](https://github.com/friend1ws/EBCall):
 
-1. estimate the parameters of the beta-binomial sequencing error model using multiple non-matched control sequencing data at the position of interest
-2. get the predictive mismatch ratio derived from the above estimation and compare it with the observed mismatch ratio of tumor samples
-3. if the mismatch ratio of the tumor sample is significantly deviated from the predicted mismatch ratio, then we identify it as highly-likely somatic mutation
-
-Therefore, you can use EBFilter along with your own mutation calling program  
-or some popular mutation callers (e.g., MuTect, VarScan 2),
-which we believe will reduce large parts of false positives with a slight computational cost.
+1. Estimate the parameters of the beta-binomial sequencing error model using multiple non-matched control sequencing data at the position of interest.
+2. Compute the predictive mismatch ratio derived from the above estimation and compare it with the observed mismatch ratio of tumor samples.
+3. Identify candidates whose mismatch ratio in the tumor sample significantly deviates from the predicted mismatch ratio as high-confidence somatic mutations.
 
 ## Paper
 
-We would like you to kindly cite the following paper when you use this software; 
+Please cite the following paper when you use this software:
 
-"[An empirical Bayesian framework for mutation detection from cancer genome sequencing data](http://nar.oxfordjournals.org/content/41/7/e89.long)", Shiraishi et al.,  
-Nucleic Acids Research, 2013.
+"[An empirical Bayesian framework for mutation detection from cancer genome sequencing data](http://nar.oxfordjournals.org/content/41/7/e89.long)", Shiraishi et al., Nucleic Acids Research, 2013.
 
+## Features of This Version (Ogawa Lab)
 
-# Motivation
+This version (`v0.2.8`) is modified for use in Ogawa Lab and includes the following changes from upstream:
 
-One major source of false positive somatic mutation in cancer genome sequencing data analysis is,
-"broken symmetry of mismatches between tumor and normal sequencing data that randomly occurs at the error-prone sites"
-(see e.g., Figure 1, Shiraishi et al., NAR, 2013).
-Therefore, one of the most important techniques for reducing false positive mutations is to check many control sequencing data (including non-matched normal samples), to see whether the candidates are artifacts produced at the error-prone sites, and many somatic mutations calling pipeline adopt this strategy.
+- Python 3.11 compatible (`pysam`, `scipy`, `numpy`) while preserving Python 2 rounding for score compatibility.
+- Counts both strands for overlapping paired-end reads and includes non-proper pairs consistently in both `pysam` (pair) and `samtools` (single, `mpileup -A`) paths.
+- Refreshed strand-specific beta-binomial estimation using analytical gradients and two initial points (stable at high depth; `--epsilon` is no longer needed) and direct `chi2.sf` upper-tail probability (distinguishes high scores previously capped at 60).
+- Outputs additional quality-agnostic (`_all`), strict indel (`_strict`), and control max variant read/rate (`MaxVariantReadInRefs` / `MaxVariantRateInRefs`) columns.
+- Grouped region fetching (`--group_gap`, default 5,000 bp) and selective CRAM field decoding for faster execution.
+- Supports `anno` format only (`-f anno` must be specified when invoked directly, as the CLI default `-f vcf` exits with an unsupported-format error).
 
-EBCall uses 
-
-1. estimate the parameters of the sequencing error model using multiple non-matched contorol sequencing data at the position of interest
-2. get the predictive mismatch ratio obtained from the above estimation and compare it with the observed mismatch ratio of tumor samples
-3. if the mismatch ratio of the tumor sample is significantly deviated from the predicted mismatch ratio, then we idenitfy it as highly-likely somatic mutation
-
-
-EBCall is actually integrating many other steps (Fisher's exact test), and could not perform purely the above beta-binomial filteringt step.
-Therefore, we decided to implement a software which just perform beta-binomial step for already collected candidates of somatic mutations.
-
-Therefore, you can use this software after performing popular mutation callers (e.g., mutects, VarScan2,and so on),
-or your own inhouse mutation calling program, which we believe will reduce large parts of false positives.
-
-# Features of this version.
-This version is modified for use in ogawa-lab and includes the following changes.
-- Stable results are produced even with high depth samples.
-- Optimised handling of overlapping reads.
-- Reduced file access load and increased speed.
-
+See `Release.log` for full version history.
 
 ## Dependency
 
-### Software
-[samtools](http://www.htslib.org/)
-
-### Python
-Python (>= 2.7), `pysam`, `scipy`, `numpy` packages
-
-
-## Preparation
-- add path to samtools.
-- **target somatic mutation candidats**: the somatic mutation candidates (should be .vcf format).
-- **target tumor sample**: the indexed bam file of the target tumor sample.
-- **list of normal reference samples**: the list of paths to the indexed bam files for non-paired normal reference samples. Please name the text file as you like (e.g., myNormalRef.txt), and list the paths of .bam files as follows:  
-
-		/path/to/normalreference1.bam
-		/path/to/normalreference2.bam
-		...
-		/path/to/normalreference10.bam
+- Python (>= 3.11), `pysam`, `scipy`, `numpy`
+- [samtools](http://www.htslib.org/) (>= 1.10)
 
 ## Commands
-    EBFilter_py3_0.2.7 [-h] [--version] -f anno [-t thread_num]
-                [-q mapping_qual_thres] [-Q base_qual_thres] [---ff filter_flags]
-                [--loption] [--region REGION] [--epsilon EPSILON] [--method METHOD] [--debug]
-                target.tsv target.bam controlBam_list.txt output.tsv
 
-
-
-
-
+```
+EBFilter_0.2.8 [-h] [--version] -f anno [-t thread_num]
+               [-q mapping_qual_thres] [-Q base_qual_thres] [--ff filter_flags]
+               [--loption] [--region REGION] [--method {pysam,samtools}]
+               [--group_gap GROUP_GAP] [--debug]
+               target.tsv target.bam controlBam_list.txt output.tsv
+```
